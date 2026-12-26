@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>资源站大全 · VOD 资源监控</title>
+  <style>/* STYLE */</style>
+</head>
+<body>
+<main>
+  <header>
+    <nav aria-label="面包屑"><button id="home">首页</button><i>/</i><button id="all">资源站大全</button><i>/</i><strong id="page"></strong></nav>
+    <div class="meta"><span id="updated"></span><button id="theme" aria-label="切换明暗主题">{{moon}}{{sun}}</button></div>
+  </header>
+  <section class="heading">
+    <div>
+      <h1>{{clipboard-list}}资源站大全</h1>
+      <p id="summary"></p>
+    </div>
+    <div class="filters">
+      <label>{{search}}<input type="search" id="search" aria-label="搜索站名、域名或标签" placeholder="搜索站名、域名或标签"></label>
+      <select id="filter" aria-label="接口状态"></select>
+      <label>{{arrows-sort}}<select id="sort" aria-label="排序方式">
+        <option value="rate">可用率优先</option><option value="ms">响应最快</option><option value="total">资源最多</option>
+      </select></label>
+    </div>
+  </section>
+  <section id="grid" aria-label="资源站"></section>
+  <p id="empty" hidden>未找到匹配的资源站。<button id="reset">清除筛选</button></p>
+  <nav id="pages" aria-label="分页"></nav>
+  <footer>每小时检测一次 · 可用率按最近 24 小时的实际样本计算 · 仅检测列表接口，不代表视频可播放
+    <a href="https://github.com/vod-monitor/monitor">GitHub</a>
+  </footer>
+</main>
+<template id="card">
+  <article>
+    <div class="top">
+      <div><h2></h2><small></small></div>
+      <span class="badge">{{dot}}<b></b></span>
+    </div>
+    <div class="metrics">
+      <span title="资源总量">{{database}}<span></span></span>
+      <span title="近 24 小时可用率">{{activity}}<span></span></span>
+      <span title="本次请求耗时">{{clock}}<span></span></span>
+    </div>
+    <div class="tags"></div>
+    <button class="detail">查看详情 {{chevron-right}}</button>
+  </article>
+</template>
+<dialog aria-labelledby="title">
+  <form method="dialog"><h2 id="title"></h2><button aria-label="关闭">{{x}}</button></form>
+  <p id="result"></p>
+  <div class="address"><input readonly id="address" aria-label="采集接口"><button id="copy">{{copy}}<span>复制接口</span></button></div>
+  <div id="facts"></div>
+  <h3>接口可用率</h3>
+  <div id="rates"></div>
+  <h3>响应时间 <span id="window"></span></h3>
+  <canvas id="trend" width="1000" height="288" aria-label="最近 24 小时的响应耗时"></canvas>
+  <p id="note"></p>
+</dialog>
+<script>const data = /* DATA */;</script>
+<script>/* SCRIPT */</script>
+</body>
+</html>

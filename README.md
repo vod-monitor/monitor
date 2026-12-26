@@ -1,0 +1,30 @@
+# VOD 资源监控
+
+[打开监控站](https://vod-monitor.github.io/monitor/) · [查看本轮数据](https://vod-monitor.github.io/monitor/latest.json) · [查看运行记录](https://github.com/vod-monitor/monitor/actions/workflows/monitor.yml)
+
+每小时第 17 分钟，GitHub 托管的 Ubuntu Runner 检查公开的 MacCMS 列表接口。GitHub Pages 发布独立的静态 HTML 和 JSON。浏览器只读取快照，搜索、筛选、排序和历史图表均在本地运行。本站只展示技术监测结果，不保存或发布影视内容。
+
+## 数据口径
+
+- **正常**表示首个列表请求返回非空 JSON 列表，条目包含资源编号与名称。**受限**对应 HTTP 401、403、429。其他 HTTP 错误、无效响应和空列表标为**异常**。连接、超时、DNS 和证书问题标为**离线**。结果只代表当次 Runner 的网络视角，无法证明可播放性或各地区可用性。
+- 单轮并发 8，单次连接和读取超时 10 秒，响应上限 1 MiB。耗时只统计首个列表请求。总量读取接口的 total 字段。今日更新按北京时间与接口的 vod_time 统计，假定列表按更新时间倒序。必要时补查小时过滤窗口和尾页，剔除前一日记录。无法核实全量时用 ≥ 表示下限，缺失字段用 — 表示。
+- 卡片显示最近 24 小时可用率。详情显示 24 小时、7 天、30 天三个窗口的正常次数和实际样本数。未运行的时段不计入分母。首次运行只有一次样本。超过两小时未更新时页面会在加载时提示。
+- 工作流从上一个 monitor-history 制品恢复按接口地址索引的 30 天滚动样本。每份制品保留 7 天，新制品包含整个窗口。连续停跑超过 7 天且制品已失效时会重新积累。工作流不向源码分支提交数据。
+
+## 开发和维护
+
+使用 Python 3.11 或以上版本，无需安装第三方运行依赖。在项目根目录运行下列命令。
+
+```sh
+python3 -m unittest
+python3 monitor.py
+python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
+```
+
+编辑 [sources.json](sources.json) 维护名称、公开 API 和标签。请只添加允许公开访问和检测的端点，不要添加鉴权信息或私有地址。站点数据、制品及页面均公开。
+
+仓库 Pages 的发布来源选择 GitHub Actions。默认分支 main 上的 [工作流](.github/workflows/monitor.yml) 支持手动运行。GitHub 的[定时任务](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)可能延迟或跳过，公开仓库 60 天无活动时会自动停用，需要在 Actions 中重新启用。
+
+## 来源
+
+初始目录整理自 [mylazily/ziyuanzhan](https://github.com/mylazily/ziyuanzhan/blob/fb39f8243229654b3d78f9c18ffaa2859b36f30b/docs/data/sources.json)，保留 [MIT 许可](LICENSE.sources)。状态和延迟由本项目独立测量。界面采用 [Tabler Icons 3.62.0](https://github.com/tabler/tabler-icons) 的部分图标，见 [MIT 许可](web/icons/LICENSE)。本项目独立维护，与上述项目及被监测站点无隶属关系。

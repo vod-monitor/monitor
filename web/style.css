@@ -1,0 +1,103 @@
+:root {
+  --bg:#f7f8fb; --surface:#fff; --ink:#1d293e; --sub:#617695; --muted:#788da9;
+  --line:#e1e6ed; --wash:#f1f5f9; --accent:#735bfb; --shadow:0 1px 3px #14244412;
+  color-scheme:light;
+}
+:root.dark {
+  --bg:#101723; --surface:#192334; --ink:#ecf1fa; --sub:#afbed4; --muted:#9aafcc;
+  --line:#2d3c50; --wash:#253347; --accent:#9889ff; --shadow:none; color-scheme:dark;
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; -webkit-font-smoothing:antialiased }
+main { width:min(1440px,calc(100% - 36px)); margin:0 auto }
+button, input, select { font:inherit; color:inherit; background:none; border:0; padding:0 }
+select, button { cursor:pointer }
+button, label, .metrics>span, .meta, .address { display:inline-flex; align-items:center; gap:6px }
+button:hover, a:hover { color:var(--accent) }
+svg { width:1.15em; height:1.15em; flex:none; vertical-align:middle }
+p,h1,h2,h3 { margin:0 }
+a { color:var(--sub) }
+header, nav, .heading, .filters, h1, .top, .badge, .tags, .metrics, form, #rates { display:flex; align-items:center }
+header, .heading, .top, form, #rates { justify-content:space-between }
+header, footer { color:var(--sub); font-size:13px }
+header { padding:10px 0 10px; gap:12px }
+nav { gap:9px }
+nav i { color:var(--muted); font-style:normal; opacity:.6 }
+nav strong { color:var(--ink); font-weight:500 }
+.meta { gap:14px }
+.meta .stale { color:#ca711b }
+#theme, form button { padding:6px; font-size:16px; border-radius:8px }
+#theme:hover, form button:hover { background:var(--wash) }
+.dark #theme svg:first-child, :root:not(.dark) #theme svg:last-child { display:none }
+.heading { margin:4px 0 20px; gap:18px; flex-wrap:wrap }
+h1 { font-size:22px; gap:8px; line-height:1.15; border-left:4px solid var(--accent); padding-left:10px }
+h1 svg { color:var(--sub); width:22px }
+#summary { margin:8px 0 0 24px; color:var(--sub) }
+.filters { gap:10px; font-size:13px; color:var(--sub) }
+label { position:relative }
+label svg { position:absolute; left:12px; pointer-events:none; width:16px; height:16px }
+input, select, #pages button, .address button { border:1px solid var(--line); border-radius:9px; background:var(--surface); height:38px; padding:0 10px }
+label>*:last-child { padding-left:34px }
+input { width:225px }
+input::placeholder { color:var(--muted) }
+select { color:var(--ink) }
+#grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px }
+article, dialog { background:var(--surface); border:1px solid var(--line); border-radius:13px; box-shadow:var(--shadow); color:var(--ink) }
+article { position:relative; padding:16px 16px 14px; overflow:hidden; transition:box-shadow .15s }
+article:hover { box-shadow:0 3px 12px #14244416 }
+article::before { content:""; background:var(--stripe); position:absolute; inset:0 0 auto; height:2px }
+.ok { --stripe:#04bf98; --state:#04805e; --tint:#e9fbf4 }
+.limited { --stripe:#ecaa39; --state:#995900; --tint:#fff6e6 }
+.error { --stripe:#ef7474; --state:#c1444b; --tint:#fff0f0 }
+.offline { --stripe:#94a3b8; --state:#62728a; --tint:#f0f3f8 }
+.dark article { --tint:color-mix(in srgb,var(--stripe) 12%,var(--surface)); --state:color-mix(in srgb,var(--stripe) 72%,white) }
+.top { align-items:flex-start; gap:6px }
+.top>div { min-width:0 }
+h2 { font-size:14px; font-weight:600 }
+small { display:block; font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:1px }
+.badge { flex:none; gap:4px; border-radius:18px; font-size:12px; padding:2px 9px; color:var(--state); background:var(--tint) }
+.badge b { font-weight:500 }
+.badge svg { width:8px; height:8px; color:var(--stripe) }
+.metrics { gap:15px; font-size:13px; color:var(--sub); margin:10px 0 }
+.metrics>span { gap:5px }
+.metrics svg { width:14px; height:14px }
+.tags { gap:5px; min-height:22px }
+.tags span, #window { font-size:12px; background:var(--wash); color:var(--sub); padding:2px 7px; border-radius:6px; white-space:nowrap }
+.detail { margin-top:12px; border-top:1px solid var(--wash); padding-top:9px; width:100%; justify-content:space-between; color:var(--muted); font-size:13px }
+.detail::after { content:""; position:absolute; inset:0 }
+.detail:focus-visible::after { border:2px solid var(--accent); border-radius:13px }
+#pages { justify-content:center; margin:28px 0 }
+#pages button { min-width:36px; height:36px; justify-content:center; padding:0 8px; color:var(--sub) }
+#pages [aria-current] { background:var(--accent); color:#fff; border-color:var(--accent) }
+#pages button:disabled { opacity:.45; cursor:default }
+#empty, footer { padding:26px 0; text-align:center }
+#reset { color:var(--accent) }
+footer a { margin-left:12px }
+dialog { width:min(520px,94vw); padding:22px }
+dialog::backdrop { background:#111c3566 }
+form h2 { font-size:18px }
+dialog p, #facts { color:var(--sub); font-size:13px; margin:10px 0 }
+.address { width:100%; margin:6px 0 }
+.address input { flex:1; min-width:0; font-size:13px }
+.address button { color:var(--accent); font-size:13px }
+h3 { font-size:14px; margin:18px 0 10px; display:flex; justify-content:space-between }
+#rates { background:var(--wash); padding:12px; border-radius:10px; text-align:center; color:var(--sub); font-size:12px }
+#rates div { flex:1 }
+#rates b { display:block; font-size:19px; color:var(--ink) }
+canvas { width:100%; display:block }
+@media(max-width:1130px) { #grid { grid-template-columns:repeat(3,minmax(0,1fr)) } }
+@media(max-width:860px) { #grid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(max-width:620px) {
+  main { width:calc(100% - 28px) }
+  header { padding:12px 0 }
+  header nav { display:none }
+  .meta { justify-content:space-between; width:100% }
+  .heading { margin:6px 0 15px }
+  #summary { font-size:13px; margin-left:0 }
+  .filters { display:grid; grid-template-columns:1fr 1fr; width:100%; gap:8px }
+  .filters label:first-child { grid-column:1/-1 }
+  input,select { width:100%; min-width:0 }
+  #grid { grid-template-columns:1fr; gap:12px }
+  dialog { padding:16px }
+  #pages { gap:5px }
+}

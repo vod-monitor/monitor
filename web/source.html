@@ -5,6 +5,7 @@
 <section class="heading source">
   <div>
     <div class="identity"><h1>{{ s.name }}</h1>{{ badge(s) }}</div>
+    {% if s.intro|default("") %}<p>{{ s.intro }}</p>{% endif %}
     <p>{{ s.host }} · {{ s.ms }} ms{% if s.reason is defined %} · {{ s.reason }}{% endif %}</p>
   </div>
   <div class="address">

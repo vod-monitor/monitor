@@ -10,7 +10,7 @@ from xml.etree import ElementTree as ET
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 CST = timezone(timedelta(hours=8))
-BASE = "https://vod-monitor.github.io/monitor/"
+BASE = "https://monitor.37video.us.ci/"
 STATUS = {"ok": "正常", "limited": "受限", "error": "异常", "offline": "离线"}
 CATEGORIES = {
     "movie": ("电影", r"电影|^(动作|喜剧|爱情|科幻|恐怖|剧情|战争|悬疑|犯罪)片$"),
@@ -140,7 +140,8 @@ def render_site(output, results, history, now):
         shutil.copy(web / asset, output / asset)
     shutil.copy(web / "icons/LICENSE", output / "LICENSE.icons.txt")
     shutil.copy("LICENSE.sources", output / "LICENSE.sources.txt")
-    snapshot = {"time": now, "sites": results}
+    uptime = {s["slug"]: round(s["rates"][2]["rate"] * 100, 2) for s in sites}
+    snapshot = {"time": now, "sites": [dict(s, uptime30=uptime[s["slug"]]) for s in results]}
     (output / "latest.json").write_text(json.dumps(snapshot, ensure_ascii=False))
     sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
 

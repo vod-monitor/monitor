@@ -72,7 +72,7 @@ class MonitorTest(unittest.TestCase):
             self.assertNotIn(row["name"], detail)
             self.assertNotIn("<built-in", detail)
             self.assertIn("icon-tabler-copy", detail)
-            self.assertEqual(json.loads(Path(tmp, "latest.json").read_text())["sites"], [row])
+            self.assertEqual(json.loads(Path(tmp, "latest.json").read_text())["sites"], [dict(row, uptime30=100)])
 
 
 class DailyUpdatesTest(unittest.TestCase):

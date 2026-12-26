@@ -10,34 +10,15 @@ from datetime import datetime, timedelta
 from http.client import HTTPException
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.parse import urljoin, urlsplit
+
+from directory import API, CACHE, public_connection, read_sources, validate
 
 from render import CST, render_site
 
 HISTORY = Path("history.json")
 UPDATES = Path("updates.json")
 OUTPUT = Path("dist")
-
-
-def read_sources():
-    sources = json.loads(Path("sources.json").read_text())
-    seen = set()
-    slugs = set()
-    for source in sources:
-        slug = source["slug"]
-        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug) or slug in slugs:
-            raise ValueError("站点 slug 格式错误或存在重复")
-        slugs.add(slug)
-        api = source["api"]
-        url = urlsplit(api)
-        if (url.scheme not in ("http", "https") or not url.hostname or url.username
-                or url.query or url.fragment or api in seen or not source["name"]):
-            raise ValueError("请检查站点名称、公开接口地址及重复项")
-        seen.add(api)
-    if not sources:
-        raise ValueError("站点列表为空")
-    return sources
 
 
 def parse_list(data, today):
@@ -64,12 +45,31 @@ def fetch(api, page=1, hours=None):
     query = f"?ac=list&pg={page}"
     if hours:
         query += f"&h={hours}"
-    request = Request(api + query, headers={
-        "User-Agent": "VOD-Status/1.0 (+https://github.com/vod-monitor/monitor)",
-        "Accept": "application/json",
-    })
-    with urlopen(request, timeout=10) as response:
-        body = response.read(1024 * 1024 + 1)
+    for _ in range(4):
+        if not API.fullmatch(api):
+            raise ValueError("unsafe API")
+        url = urlsplit(api)
+        conn = public_connection(url.hostname, url.scheme == "https")
+        try:
+            conn.request("GET", url.path + query, headers={
+                "User-Agent": "VOD-Status/1.0 (+https://github.com/vod-monitor/monitor)",
+                "Accept": "application/json",
+            })
+            response = conn.getresponse()
+            if response.status in (301, 302, 303, 307, 308):
+                target = urljoin(api, response.getheader("Location") or "")
+                api = target.removesuffix(query)
+                if url.scheme == "https" and not api.startswith("https://"):
+                    raise ValueError("HTTPS downgrade")
+                continue
+            if response.status != 200:
+                raise HTTPError(api, response.status, "probe failed", {}, None)
+            body = response.read(1024 * 1024 + 1)
+            break
+        finally:
+            conn.close()
+    else:
+        raise ValueError("too many redirects")
     if len(body) > 1024 * 1024:
         raise ValueError("response too large")
     return json.loads(body)
@@ -238,7 +238,7 @@ def build(results, history, now):
 if __name__ == "__main__":
     previous = json.loads(HISTORY.read_text()) if HISTORY.exists() else {}
     old = json.loads(UPDATES.read_text()) if UPDATES.exists() else {}
-    sources = read_sources()
+    sources = validate(json.loads(CACHE.read_text())) if CACHE.exists() else read_sources()
     updates = {s["api"]: old.get(s["api"], {}) for s in sources}
     with ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(probe, sources, updates.values()))

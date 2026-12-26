@@ -43,7 +43,9 @@ if ($('grid')) {
       (!term || card.querySelector('h2').textContent.toLowerCase().includes(term) ||
        card.querySelector('small').textContent.includes(term) ||
        card.querySelector('.tags').textContent.toLowerCase().includes(term)));
-    if ($('sort').value === 'ms') {
+    if ($('sort').value === 'order') {
+      results.sort((a,b) => a.dataset.order - b.dataset.order);
+    } else if ($('sort').value === 'ms') {
       results.sort((a,b) => (a.dataset.status !== 'ok') - (b.dataset.status !== 'ok') ||
         a.dataset.ms - b.dataset.ms);
     } else if ($('sort').value === 'total') {

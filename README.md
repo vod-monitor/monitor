@@ -1,15 +1,15 @@
 # VOD 资源监控
 
-[打开监控站](https://vod-monitor.github.io/monitor/) · [查看本轮数据](https://vod-monitor.github.io/monitor/latest.json) · [查看运行记录](https://github.com/vod-monitor/monitor/actions/workflows/monitor.yml)
+[打开监控站](https://monitor.37video.us.ci/) · [查看本轮数据](https://monitor.37video.us.ci/latest.json) · [查看运行记录](https://github.com/vod-monitor/monitor/actions/workflows/monitor.yml)
 
 每小时第 17 分钟，GitHub 托管的 Ubuntu Runner 检查公开的 MacCMS 列表接口。GitHub Pages 发布独立的静态 HTML 和 JSON。每个站点的详情、趋势图、分类和故障记录均在构建时写入 HTML。浏览器只负责搜索、筛选、分页、排序、复制和主题切换。本站只展示技术监测结果，不保存或发布影视内容。
 
 ## 页面与索引
 
 - 首页静态输出全部站点链接。搜索、筛选、分页参数只记录浏览状态，规范地址统一指向首页。
-- 每个站点使用固定的 `source/<slug>/` 地址，例如[非凡资源站](https://vod-monitor.github.io/monitor/source/feifan/)。维护站点名称或域名时保留 slug。API 地址变更后会为新接口重新积累历史。
-- [接口稳定性](https://vod-monitor.github.io/monitor/ranking/uptime/)比较 30 天可用率。其他三个榜单只统计本轮正常且有对应数据的接口，更新量下限单列。七个分类页按实际分类名称匹配，一个站点可以属于多个分类。
-- [Sitemap](https://vod-monitor.github.io/monitor/sitemap.xml) 列出所有规范页面。更换发布地址时同步修改 [render.py](render.py) 的 BASE。404 页面不纳入索引。
+- 每个站点使用固定的 `source/<slug>/` 地址，例如[非凡资源站](https://monitor.37video.us.ci/source/feifan/)。维护站点名称或域名时保留 slug。API 地址变更后会为新接口重新积累历史。
+- [接口稳定性](https://monitor.37video.us.ci/ranking/uptime/)比较 30 天可用率。其他三个榜单只统计本轮正常且有对应数据的接口，更新量下限单列。七个分类页按实际分类名称匹配，一个站点可以属于多个分类。
+- [Sitemap](https://monitor.37video.us.ci/sitemap.xml) 列出所有规范页面。更换发布地址时同步修改 [render.py](render.py) 的 BASE。404 页面不纳入索引。
 - 每日更新图按北京时间自然日绘制，缺失日期不补零。故障表合并连续失败的样本，显示首次观察到的异常及其后第一次恢复正常的时间。旧样本没有详细原因时显示状态分类。
 
 ## 数据口径
@@ -35,7 +35,11 @@ python3 monitor.py
 python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
 
-编辑 [sources.json](sources.json) 维护唯一的 slug、名称、公开 API 和标签。请只添加允许公开访问和检测的端点，不要添加鉴权信息或私有地址。站点数据、制品及页面均公开。
+公开目录由后台管理。监控任务通过 GitHub Actions OIDC 获取短期身份，只读访问固定 HTTPS 接口，不需要管理员账号或长期访问令牌。仓库 Actions secret `MONITOR_SOURCES_URL` 指向正式目录。过渡期间可仅配置 `MONITOR_PREVIEW_URL`，此时只接受与 [原始 74 站](sources.json) 逐项一致的结果，任何测试改动均不会发布。正式目录优先。
+
+只有允许监控且同意公开的站点才会进入目录。请勿填写凭据或私有地址。公开信息包含 slug、名称、标准 MacCMS API、标签、介绍与目录顺序。目录接口异常、空列表或格式错误时复用历史制品内的 directory.json，正式模式缺少缓存时保留上次 Pages 发布。首次过渡允许用仓库原始目录启动。页面、数据和历史制品对外公开。
+
+后台主动拉取 latest.json。每站的 uptime30 为最近 30 天成功率百分数，today 和 more 分别表示当日更新数与是否仅为下限。
 
 仓库 Pages 的发布来源选择 GitHub Actions。默认分支 main 上的 [工作流](.github/workflows/monitor.yml) 支持手动运行。GitHub 的[定时任务](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)可能延迟或跳过，公开仓库 60 天无活动时会自动停用，需要在 Actions 中重新启用。
 

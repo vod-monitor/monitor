@@ -1,20 +1,20 @@
 """Probe the public MacCMS lists and build a portable static dashboard."""
 import json
 import re
-import shutil
 import socket
 import ssl
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from http.client import HTTPException
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-CST = timezone(timedelta(hours=8))
+from render import CST, render_site
+
 HISTORY = Path("history.json")
 UPDATES = Path("updates.json")
 OUTPUT = Path("dist")
@@ -23,7 +23,12 @@ OUTPUT = Path("dist")
 def read_sources():
     sources = json.loads(Path("sources.json").read_text())
     seen = set()
+    slugs = set()
     for source in sources:
+        slug = source["slug"]
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug) or slug in slugs:
+            raise ValueError("站点 slug 格式错误或存在重复")
+        slugs.add(slug)
         api = source["api"]
         url = urlsplit(api)
         if (url.scheme not in ("http", "https") or not url.hostname or url.username
@@ -218,25 +223,16 @@ def update_history(previous, results, now):
     for site in results:
         samples = previous.get(site["api"], [])
         samples = [row for row in samples if now - 30 * 86400 < row[0] < now]
-        samples.append([now, site["status"], site["ms"]])
+        row = [now, site["status"], site["ms"]]
+        if site.get("reason"):
+            row.append(site["reason"])
+        samples.append(row)
         history[site["api"]] = samples
     return history
 
 
 def build(results, history, now):
-    OUTPUT.mkdir(exist_ok=True)
-    snapshot = {"time": now, "sites": results}
-    (OUTPUT / "latest.json").write_text(json.dumps(snapshot, ensure_ascii=False))
-    snapshot["history"] = history
-    page = Path("web/index.html").read_text()
-    page = page.replace("/* STYLE */", Path("web/style.css").read_text())
-    page = page.replace("/* SCRIPT */", Path("web/app.js").read_text())
-    for icon in Path("web/icons").glob("*.svg"):
-        page = page.replace("{{" + icon.stem + "}}", icon.read_text())
-    payload = json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
-    (OUTPUT / "index.html").write_text(page.replace("/* DATA */", payload))
-    shutil.copy("web/icons/LICENSE", OUTPUT / "LICENSE.icons.txt")
-    shutil.copy("LICENSE.sources", OUTPUT / "LICENSE.sources.txt")
+    render_site(OUTPUT, results, history, now)
 
 
 if __name__ == "__main__":

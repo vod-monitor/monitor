@@ -1,0 +1,44 @@
+{% macro badge(s) %}
+<span class="badge {{ s.status }}">{{ icons.dot|safe }}{{ status[s.status] }}</span>
+{% endmacro %}
+
+{% macro cards(sites, root) %}
+{% for s in sites %}
+<article class="card {{ s.status }}" data-ms="{{ s.ms }}" data-total="{{ s.total if s.total != none else -1 }}" data-status="{{ s.status }}">
+  <div class="top">
+    <div><h2><a href="{{ root }}{{ s.path }}">{{ s.name }}</a></h2><small>{{ s.host }}</small></div>
+    {{ badge(s) }}
+  </div>
+  <div class="metrics">
+    <span title="资源总量">{{ icons.database|safe }}{{ s.total|amount }}</span>
+    <span title="近 24 小时可用率">{{ icons.activity|safe }}{{ s.rates[0].rate|pct }}</span>
+    <span title="本次请求耗时">{{ icons.clock|safe }}{{ s.ms }}ms</span>
+  </div>
+  <div class="tags">{% for tag in s.tags %}<span>#{{ tag }}</span>{% endfor %}</div>
+  <div class="detail">查看详情 {{ icons['chevron-right']|safe }}</div>
+</article>
+{% endfor %}
+{% endmacro %}
+
+{% macro tabs(kind, options, root, path) %}
+<nav class="tabs" aria-label="切换列表">
+  {% for key, info in options.items() %}
+    {% set link = kind + '/' + key + '/' %}
+    <a href="{{ root }}{{ link }}" {% if path == link %}aria-current="page"{% endif %}>{{ info[0] }}</a>
+  {% endfor %}
+</nav>
+{% endmacro %}
+
+{% macro plot(series, title, first, last, unit) %}
+<div class="chart">
+  <small>峰值 {{ series.peak }} {{ unit }}</small>
+  <svg viewBox="0 0 600 156" role="img" aria-label="{{ title }}">
+    <path d="M12 14H588 M12 79H588 M12 144H588" stroke="var(--line)" stroke-dasharray="5 5"/>
+    {% for line in series.lines %}
+      {% if line|length > 1 %}<polyline points="{% for x,y,note in line %}{{ x }},{{ y }} {% endfor %}" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>{% endif %}
+      {% for x,y,note in line %}<circle cx="{{ x }}" cy="{{ y }}" r="5" fill="currentColor"><title>{{ note }}</title></circle>{% endfor %}
+    {% endfor %}
+  </svg>
+  <div class="axis"><span>{{ first }}</span><span>{{ last }}</span></div>
+</div>
+{% endmacro %}

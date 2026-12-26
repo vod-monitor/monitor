@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "components.html" import cards, badge, plot %}
+{% block content %}
+{% set s = site %}
+<section class="heading source">
+  <div>
+    <div class="identity"><h1>{{ s.name }}</h1>{{ badge(s) }}</div>
+    <p>{{ s.host }} · {{ s.ms }} ms{% if s.reason is defined %} · {{ s.reason }}{% endif %}</p>
+  </div>
+  <div class="address">
+    <label for="address">采集 API</label>
+    <input readonly id="address" value="{{ s.api }}">
+    <button id="copy" hidden>{{ icons['copy']|safe }}<span>复制接口</span></button>
+  </div>
+</section>
+<nav class="jump" aria-label="本页内容">
+  <a href="#updates">每日更新</a><a href="#categories">{{ '已发现分类' if s.partial else '全部分类' }}{% if s.categories %} · {{ s.categories|length }}{% endif %}</a>
+  <a href="#health">响应时间</a><a href="#incidents">故障记录</a>
+</nav>
+<div class="stats panel">
+  <div>资源总量<b>{{ '{:,}'.format(s.total) if s.total != none else '—' }}</b><small>接口报告条目</small></div>
+  <div>今日更新<b>{% if s.more|default(false) %}≥ {% endif %}{{ s.today|default('—') }}</b><small>北京时间</small></div>
+  {% for v in s.rates %}
+  <div>{{ ['24 小时','7 天','30 天'][loop.index0] }}可用率<b>{{ v.rate|pct }}</b><small>{{ v.ok }} / {{ v.n }} 次</small></div>
+  {% endfor %}
+</div>
+<div class="split">
+  <section class="panel" id="updates">
+    <h2>每日更新趋势 <small>近 30 天 · {{ s.daily|length }} 天有数据</small></h2>
+    {% if s.daily %}
+    {{ plot(updates, '每日更新条目数', first_day, (now|stamp)[:5], '条') }}
+    <div class="scroll">
+      <table>
+        <thead><tr><th>日期 · 北京时间</th><th>更新条目</th><th>已核实新增集数</th></tr></thead>
+        <tbody>{% for day, row in s.daily|dictsort(reverse=true) %}
+          <tr><td>{{ row.time|stamp }}</td><td>{{ '≥ ' if row.more else '' }}{{ '{:,}'.format(row['items']) }}</td><td>{{ row.episodes ~ ' 集' if row.episodes is defined else '—' }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+    <p class="hint">按同一视频的集号增量统计，首次采样或无法核实时显示 —。≥ 表示已核实的下限。缺少采样的日期留空。</p>
+    {% else %}<p class="hint">暂无每日更新记录，等待接口返回有效的更新时间。</p>{% endif %}
+  </section>
+  <section class="panel" id="health">
+    <h2>响应时间 <small>近 24 小时 · {{ s.rates[0].n }} 次</small></h2>
+    {{ plot(latency, '近 24 小时接口响应时间', (now-86400)|stamp, now|stamp, 'ms') }}
+    <p class="hint">接口可用率按各时段实际检测次数计算，超时、受限和异常均计入失败。超过两小时未采样的区间断开显示。</p>
+  </section>
+</div>
+<section id="categories" class="panel">
+  <h2>{{ '已发现分类' if s.partial else '全部分类' }}{% if s.categories %} · {{ s.categories|length }} <small>采集于 {{ s.categoryTime|stamp }}</small>{% endif %}</h2>
+  {% if s.partial %}<p class="hint">接口未返回完整目录，仅列出近期条目中发现的分类，缺少名称时显示编号。</p>{% endif %}
+  {% for parent, children in sections %}
+  <div class="category-row">
+    {% if parent %}<strong>{{ parent }}</strong>{% endif %}
+    <div class="tags">{% for name in children %}<span>{{ name }}</span>{% endfor %}</div>
+  </div>
+  {% else %}<p class="hint">暂无分类数据，等待接口返回目录。</p>{% endfor %}
+  {% if s.groups %}<nav class="jump" aria-label="浏览同类站点">{% for key in s.groups %}<a href="{{ root }}category/{{ key }}/">{{ categories[key][0] }}资源站</a>{% endfor %}</nav>{% endif %}
+</section>
+<section id="incidents" class="panel">
+  <h2>故障与恢复记录 <small>近 30 天 · {{ incidents|length }} 段</small></h2>
+  {% if incidents %}
+  <div class="scroll">
+    <table><thead><tr><th>发现异常</th><th>异常原因</th><th>失败次数</th><th>检测恢复</th></tr></thead>
+    <tbody>{% for event in incidents %}
+      <tr><td>{{ event.start|stamp }}</td><td>{{ event.reasons|join('、') }}</td><td>{{ event.count }}</td><td>{{ event.end|stamp if event.end else '尚未恢复' }}</td></tr>
+    {% endfor %}</tbody></table>
+  </div>
+  <p class="hint">连续失败合并为一段，时间取首次异常和随后首次正常的检测时刻。实际故障起止时间可能不同。</p>
+  {% else %}<p class="hint">近 30 天的 {{ s.rates[-1].n }} 次检测中，未观察到接口异常。</p>{% endif %}
+</section>
+{% if related %}<h2 class="section-title">相关资源站</h2><section class="grid">{{ cards(related, root) }}</section>{% endif %}
+{% endblock %}

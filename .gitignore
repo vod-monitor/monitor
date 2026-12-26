@@ -3,3 +3,4 @@ dist/
 history.json
 /design-qa.md
 updates.json
+.venv/

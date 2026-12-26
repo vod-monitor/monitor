@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% from "components.html" import cards, tabs %}
+{% block content %}
+<h1>{{ heading }}</h1>
+{{ tabs("category", categories, root, path) }}
+<p class="intro">共 {{ sites|length }} 个站点的分类目录或近期条目匹配此分类，按近 24 小时可用率排序。</p>
+<section class="grid" aria-label="{{ heading }}">{{ cards(sites, root) }}</section>
+{% if not sites %}<p class="panel">暂未发现匹配的资源分类。</p>{% endif %}
+{% endblock %}

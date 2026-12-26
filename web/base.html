@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{{ title }} - VOD 资源监控</title>
+  <meta name="description" content="{{ description }}">
+  {% if path == '404.html' %}
+  <meta name="robots" content="noindex">
+  {% set root = base %}
+  {% else %}
+  <link rel="canonical" href="{{ base }}{{ path }}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="VOD 资源监控">
+  <meta property="og:title" content="{{ title }} - VOD 资源监控">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:url" content="{{ base }}{{ path }}">
+  <meta property="og:image" content="{{ base }}share.png">
+  <meta property="og:image:alt" content="VOD 资源监控 · 每小时检测影视资源站接口">
+  <meta name="twitter:card" content="summary_large_image">
+  {% if path %}
+  <script type="application/ld+json">{{ {
+      "@context":"https://schema.org", "@type":"BreadcrumbList", "itemListElement":[
+      {"@type":"ListItem", "position":1, "name":"资源站大全", "item":base},
+      {"@type":"ListItem", "position":2, "name":heading, "item":base+path}]
+    } | tojson }}</script>
+  {% endif %}
+  {% endif %}
+  <link rel="stylesheet" href="{{ root }}style.css">
+  <script defer src="{{ root }}app.js"></script>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap">
+    <a class="brand" href="{{ root }}"><span>{{ icons.activity|safe }}</span>VOD 资源监控</a>
+    <nav aria-label="主导航">
+      <a href="{{ root }}" {% if not path %}aria-current="page"{% endif %}>资源站大全</a>
+      <a href="{{ root }}ranking/uptime/" {% if path.startswith('ranking/') %}class="active"{% endif %}>排行榜</a>
+      <a href="{{ root }}category/movie/" {% if path.startswith('category/') %}class="active"{% endif %}>资源分类</a>
+    </nav>
+    <div class="meta">
+      <span id="updated" data-time="{{ now }}">更新于 {{ now|stamp }} · 北京时间</span>
+      <button id="theme" aria-label="切换明暗主题" hidden>{{ icons.moon|safe }}{{ icons.sun|safe }}</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  {% if path %}
+  <nav class="crumbs" aria-label="面包屑"><a href="{{ root }}">资源站大全</a>{{ icons['chevron-right']|safe }}<span>{{ heading }}</span></nav>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="wrap">
+  <nav aria-label="排行榜"><strong>排行榜</strong>{% for slug, info in rankings.items() %}<a href="{{ root }}ranking/{{ slug }}/">{{ info[0] }}</a>{% endfor %}</nav>
+  <nav aria-label="分类"><strong>资源分类</strong>{% for slug, info in categories.items() %}<a href="{{ root }}category/{{ slug }}/">{{ info[0] }}</a>{% endfor %}</nav>
+  <p>每小时检测一次 · 北京时间 · 仅反映列表接口在检测节点的可用性，不代表视频可播放。<a href="https://github.com/vod-monitor/monitor">GitHub</a> <a href="{{ root }}sitemap.xml">网站地图</a></p>
+</footer>
+</body>
+</html>

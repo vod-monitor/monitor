@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "components.html" import badge, tabs %}
+{% block content %}
+<h1>{{ heading }}</h1>
+{{ tabs("ranking", rankings, root, path) }}
+<p class="intro">{{ sites|length }} 个站点上榜。{{ intro }}</p>
+<div class="panel ranking">
+  <table>
+    <thead><tr><th>排名</th><th>资源站</th><th>{{ rankings[key][0] }}</th><th>当前状态</th><th>近 30 天成功次数</th></tr></thead>
+    <tbody>
+    {% for s in sites %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td><a href="{{ root }}{{ s.path }}">{{ s.name }}</a><small>{{ s.host }}</small></td>
+        <td class="score">
+          {% if key == 'uptime' %}{{ s.rates[-1].rate|pct }}
+          {% elif key == 'speed' %}{{ s.ms }} ms
+          {% elif key == 'updates' %}{{ '{:,}'.format(s.today) }} 条
+          {% else %}{{ '{:,}'.format(s.total) }} 条{% endif %}
+        </td>
+        <td>{{ badge(s) }}</td>
+        <td>{{ s.rates[-1].ok }} / {{ s.rates[-1].n }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if not sites %}<p class="intro">本轮暂无可排名的数据。</p>{% endif %}
+</div>
+{% if key == 'updates' and estimates %}
+<section class="panel estimates"><h2>仅能确认更新下限</h2>
+{% for s in estimates %}<a href="{{ root }}{{ s.path }}">{{ s.name }} ≥ {{ s.today }} 条</a>{% endfor %}
+</section>
+{% endif %}
+{% endblock %}

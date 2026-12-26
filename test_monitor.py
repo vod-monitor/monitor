@@ -9,7 +9,7 @@ from urllib.error import HTTPError
 import monitor
 
 API = "https://example.org/api"
-SOURCE = {"name": "示例", "api": API, "tags": ["JSON"]}
+SOURCE = {"slug": "sample", "name": "示例", "api": API, "tags": ["JSON"]}
 
 
 def entry(day):
@@ -61,12 +61,17 @@ class MonitorTest(unittest.TestCase):
 
     def test_static_output(self):
         with tempfile.TemporaryDirectory() as tmp, patch("monitor.OUTPUT", Path(tmp)):
-            row = {**SOURCE, "name": "</script><script>bad", "status": "ok", "ms": 80}
+            row = {**SOURCE, "name": "</script><script>bad", "status": "ok", "ms": 80,
+                   "daily": {}, "partial": False, "categories": []}
             monitor.build([row], monitor.update_history({}, [row], 100), 100)
             page = Path(tmp, "index.html").read_text()
             self.assertNotIn(row["name"], page)
             self.assertNotIn("{{", page)
-            self.assertNotIn("/* DATA */", page)
+            self.assertIn('href="./source/sample/"', page)
+            detail = Path(tmp, "source/sample/index.html").read_text()
+            self.assertNotIn(row["name"], detail)
+            self.assertNotIn("<built-in", detail)
+            self.assertIn("icon-tabler-copy", detail)
             self.assertEqual(json.loads(Path(tmp, "latest.json").read_text())["sites"], [row])
 
 

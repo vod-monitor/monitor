@@ -94,6 +94,60 @@ function render() {
   }
 }
 
+function showUpdates(daily) {
+  $('daily').hidden = !daily;
+  $('categories').hidden = daily;
+  $('showDaily').setAttribute('aria-pressed', daily);
+  $('showCategories').setAttribute('aria-pressed', !daily);
+}
+$('showDaily').onclick = () => showUpdates(true);
+$('showCategories').onclick = () => showUpdates(false);
+
+function renderUpdates(site) {
+  showUpdates(true);
+  const dates = Object.keys(site.daily).sort().reverse();
+  $('dailyRows').replaceChildren();
+  for (const date of dates) {
+    const {items, more, episodes, time} = site.daily[date];
+    const row = $('dailyRows').insertRow();
+    row.insertCell().textContent = date.slice(5) + '  ' + stamp(time).slice(-5);
+    row.insertCell().textContent = (more ? '≥ ' : '') + items.toLocaleString('zh-CN');
+    row.insertCell().textContent = episodes == null ? '—' : episodes.toLocaleString('zh-CN') + ' 集';
+  }
+  $('daily').querySelector('table').hidden = !dates.length;
+  $('dailyNote').textContent = dates.length
+    ? '近 30 天有记录的日期，≥ 表示下限。按同一视频的集号增量统计，首次采样或无法核实时显示 —。'
+    : '暂无每日更新记录，等待接口返回有效的更新时间。';
+
+  $('categoryLabel').textContent = site.partial ? '已发现分类' : '全部分类';
+  $('categoryCount').textContent = site.categories.length || '';
+  $('categoryNote').textContent = site.categories.length
+    ? (site.partial ? '仅列出检测到的分类，缺少名称时显示编号 · ' : '分类采集于 ') + stamp(site.categoryTime) + '（北京时间）'
+    : '暂未获取到本站的分类目录。';
+  const groups = $('categoryGroups');
+  groups.replaceChildren();
+  const parents = new Set(site.categories.map(c => c.parent));
+  const roots = site.categories.filter(c => parents.has(c.id) && c.id !== '0');
+  const rootIds = new Set(roots.map(c => c.id));
+  for (const root of [...roots, null]) {
+    const children = site.categories.filter(c => root ? c.parent === root.id :
+      !rootIds.has(c.id) && !rootIds.has(c.parent));
+    if (!children.length) continue;
+    const group = document.createElement('div');
+    if (roots.length) {
+      const label = document.createElement('strong');
+      label.textContent = root ? root.name : '其他分类';
+      group.append(label);
+    }
+    for (const child of children) {
+      const chip = document.createElement('span');
+      chip.textContent = child.name;
+      group.append(chip);
+    }
+    groups.append(group);
+  }
+}
+
 function details(site) {
   $('title').textContent = site.name;
   $('result').textContent = [labels[site.status], site.reason, site.ms + ' ms', stamp(time)].filter(Boolean).join(' · ');
@@ -102,6 +156,7 @@ function details(site) {
   const updates = site.today == null ? '—' : (site.more ? '≥ ' : '') + site.today;
   $('facts').textContent = '资源总量 ' + (site.total?.toLocaleString('zh-CN') ?? '—') + '　今日更新 ' + updates +
     (site.more ? '（已核实下限）' : '');
+  renderUpdates(site);
   $('rates').replaceChildren();
   for (const days of [1,7,30]) {
     const {rate, count, rows} = availability(site, days);
@@ -140,7 +195,10 @@ function details(site) {
     ctx.arc(p.x,p.y,7,0,2*Math.PI);
     ctx.fill();
   }
-  document.querySelector('dialog').showModal();
+  const dialog = document.querySelector('dialog');
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  document.querySelector('.daily-list').scrollTop = 0;
 }
 
 $('copy').onclick = async () => {

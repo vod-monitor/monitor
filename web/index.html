@@ -53,6 +53,23 @@
   <p id="result"></p>
   <div class="address"><input readonly id="address" aria-label="采集接口"><button id="copy">{{copy}}<span>复制接口</span></button></div>
   <div id="facts"></div>
+  <div class="switch" role="group" aria-label="资源统计">
+    <button id="showDaily" aria-controls="daily">每日更新</button>
+    <button id="showCategories" aria-controls="categories"><span id="categoryLabel">全部分类</span> <span id="categoryCount"></span></button>
+  </div>
+  <section id="daily">
+    <div class="daily-list">
+      <table>
+        <thead><tr><th>日期 · 北京时间</th><th>更新条目</th><th>已核实新增集数</th></tr></thead>
+        <tbody id="dailyRows"></tbody>
+      </table>
+    </div>
+    <p id="dailyNote"></p>
+  </section>
+  <section id="categories" hidden>
+    <p id="categoryNote"></p>
+    <div id="categoryGroups"></div>
+  </section>
   <h3>接口可用率</h3>
   <div id="rates"></div>
   <h3>响应时间 <span id="window"></span></h3>

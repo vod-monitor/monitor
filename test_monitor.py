@@ -68,3 +68,74 @@ class MonitorTest(unittest.TestCase):
             self.assertNotIn("{{", page)
             self.assertNotIn("/* DATA */", page)
             self.assertEqual(json.loads(Path(tmp, "latest.json").read_text())["sites"], [row])
+
+
+class DailyUpdatesTest(unittest.TestCase):
+    def setUp(self):
+        self.state = {}
+
+    def sample(self, day, *remarks, classes=None):
+        now = datetime.fromisoformat(day + "T12:00:00+08:00")
+        items = [{**entry(day), "vod_id": i + 1, "vod_remarks": note, "type_id": 5}
+                 for i, note in enumerate(remarks)]
+        data = {"list": items, "class": classes, "total": len(items)}
+        monitor.collect_updates(API, data, monitor.parse_list(data, day), self.state, now)
+        return self.state["daily"][day]
+
+    def test_episode_baseline_and_daily_delta(self):
+        first = self.sample("2026-01-01", "更新至第08集", "第1集", "更新至第20260101期")
+        self.assertNotIn("episodes", first)
+        self.sample("2026-01-01", "第10集", "更新至2集", "已完结")
+        self.sample("2026-01-01", "第10集", "更新至2集", "全12集")
+        self.assertEqual((first["items"], first["episodes"]), (3, 3))
+        self.sample("2026-01-01", "第9集", "第2集", "第3期")
+        second = self.sample("2026-01-02", "第11集完结", "已完结", "第4期")
+        self.assertEqual(second["episodes"], 1)
+        self.assertEqual(first["episodes"], 3)
+        self.assertNotIn("vod_name", json.dumps(self.state))
+
+    def test_partial_category_replaced_by_directory(self):
+        self.sample("2026-01-01", "已完结")
+        self.assertTrue(self.state["partial"])
+        self.assertEqual(self.state["categories"][0]["name"], "分类 #5")
+        classes = [{"type_id": 2, "type_name": "剧集"},
+                   {"type_id": 5, "type_pid": 2, "type_name": "国产剧"}]
+        self.sample("2026-01-02", "第2集", classes=classes + [classes[-1]])
+        self.assertFalse(self.state["partial"])
+        self.assertEqual(len(self.state["categories"]), 2)
+        self.assertEqual(self.state["categories"][1]["parent"], "2")
+        self.sample("2026-01-03", "第3集")
+        self.assertEqual(self.state["categories"][1]["name"], "国产剧")
+
+    def test_midnight_tail(self):
+        today = entry("2026-01-02")
+        yesterday = entry("2026-01-01")
+        result = monitor.parse_list({"total": 20, "list": [today, today]}, "2026-01-02")
+        pages = [{"page": 1, "pagecount": 3, "total": 5, "list": [today, today]},
+                 {"page": 3, "total": 5, "list": [yesterday]},
+                 {"page": 2, "total": 5, "list": [today, yesterday]}]
+        with patch("monitor.fetch", side_effect=pages):
+            monitor.count_today(API, datetime(2026, 1, 2, 23, 17, tzinfo=monitor.CST), result)
+        self.assertEqual((result["today"], result["more"]), (3, False))
+
+    def test_expiry_and_outage(self):
+        self.sample("2020-01-01", "第5集", classes=[{"type_id": 1, "type_name": "电影"}])
+        with patch("monitor.fetch", side_effect=TimeoutError()):
+            site = monitor.probe(SOURCE, self.state)
+        self.assertEqual(site["status"], "offline")
+        self.assertEqual(site["categories"][0]["name"], "电影")
+        self.assertFalse(site["daily"])
+        self.assertFalse(self.state["progress"])
+        self.assertNotIn("progress", site)
+
+    def test_paginated_updates(self):
+        day = "2026-01-01"
+        self.sample(day, "第5集", "第10集")
+        pages = [{"page": i, "pagecount": 2, "total": 2,
+                  "list": [{**entry(day), "vod_id": i, "vod_remarks": note}]}
+                 for i, note in enumerate(["第6集", "第12集"], 1)]
+        self.state["since"] = day
+        with patch("monitor.fetch", return_value=pages[1]):
+            monitor.collect_updates(API, pages[0], monitor.parse_list(pages[0], day),
+                                    self.state, datetime(2026, 1, 1, 14, tzinfo=monitor.CST))
+        self.assertEqual(self.state["daily"][day]["episodes"], 3)

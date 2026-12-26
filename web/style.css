@@ -101,3 +101,23 @@ canvas { width:100%; display:block }
   dialog { padding:16px }
   #pages { gap:5px }
 }
+dialog { max-height:90dvh; overscroll-behavior:contain }
+dialog form { position:sticky; top:-22px; z-index:2; background:var(--surface); margin-top:-22px; padding-top:22px }
+.switch { display:flex; gap:22px; margin:10px 0 12px; border-bottom:1px solid var(--line) }
+.switch button { padding:8px 0; font-weight:600; color:var(--sub); border-bottom:2px solid transparent }
+.switch [aria-pressed=true] { color:var(--accent); border-color:currentColor }
+#categoryCount:not(:empty) { font-size:12px; border-radius:10px; padding:0 7px; background:var(--wash) }
+.daily-list { max-height:220px; overflow:auto; border-radius:9px }
+table { width:100%; font-size:13px; font-variant-numeric:tabular-nums; border-collapse:collapse }
+th, td { text-align:right; padding:8px 10px }
+th { position:sticky; top:0; background:var(--wash); color:var(--sub); font-size:12px; font-weight:500 }
+th:first-child, td:first-child { text-align:left }
+td { border-bottom:1px solid var(--line) }
+td:first-child, #dailyNote, #categoryNote { color:var(--sub); font-size:12px }
+#categoryGroups>div { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 }
+#categoryGroups strong { width:100%; font-size:13px }
+#categoryGroups span { background:var(--wash); padding:3px 9px; border-radius:6px; font-size:13px; overflow-wrap:anywhere }
+@media(max-width:620px) {
+  dialog form { top:-16px; margin-top:-16px; padding-top:16px }
+  td, th { padding:8px 4px }
+}

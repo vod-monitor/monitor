@@ -1,4 +1,5 @@
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -47,6 +48,9 @@ class StaticPagesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             render_site(output, [normal, down], samples, now)
+            icons = {"favicon.ico", "favicon.svg", "apple-touch-icon.png"}
+            for icon in icons:
+                self.assertEqual((output/icon).read_bytes(), (Path("web")/icon).read_bytes())
             urls = {e.text for e in ET.parse(output/"sitemap.xml").findall(".//{*}loc")}
             self.assertEqual(len(urls), 3+len(RANKINGS)+len(CATEGORIES))
             self.assertEqual(urls, {urljoin(BASE, str(p.parent.relative_to(output)) + "/")
@@ -55,10 +59,14 @@ class StaticPagesTest(unittest.TestCase):
                 html = (output/url.removeprefix(BASE)/"index.html").read_text()
                 self.assertIn(f'rel="canonical" href="{url}"', html)
                 self.assertIn(f'property="og:url" content="{url}"', html)
+                links = re.findall(r'rel="(?:apple-touch-)?icon" href="([^"]+)"', html)
+                self.assertEqual({urljoin(url, link) for link in links}, {BASE + icon for icon in icons})
                 if url != BASE:
                     crumbs = json.loads(html.split('type="application/ld+json">')[1].split("</script>")[0])
                     self.assertEqual(crumbs["itemListElement"][-1]["item"], url)
-            self.assertIn('content="noindex"', (output/"404.html").read_text())
+            missing = (output/"404.html").read_text()
+            self.assertIn('content="noindex"', missing)
+            self.assertIn(f'rel="icon" href="{BASE}favicon.svg"', missing)
             self.assertIn(normal["name"], (output/"category/anime/index.html").read_text())
             self.assertNotIn(down["name"], (output/"category/anime/index.html").read_text())
             detail = (output/"source"/normal["slug"]/"index.html").read_text()

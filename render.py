@@ -136,7 +136,7 @@ def render_site(output, results, history, now):
     env.globals.update(base=BASE, now=now, status=STATUS, categories=CATEGORIES, rankings=RANKINGS,
                        icons={p.stem: p.read_text() for p in (web/"icons").glob("*.svg")})
     output.mkdir(exist_ok=True)
-    for asset in ("style.css", "app.js", "share.png"):
+    for asset in ("style.css", "app.js", "share.png", "favicon.ico", "favicon.svg", "apple-touch-icon.png"):
         shutil.copy(web / asset, output / asset)
     shutil.copy(web / "icons/LICENSE", output / "LICENSE.icons.txt")
     shutil.copy("LICENSE.sources", output / "LICENSE.sources.txt")

@@ -11,10 +11,10 @@ $('theme').onclick = () => {
   localStorage.setItem('theme', enabled ? 'dark' : 'light');
 };
 
-if ($('copy')) {
-  $('copy').hidden = false;
-  $('copy').onclick = async () => {
-    const field = $('address');
+for (const button of document.querySelectorAll('#copy, .copy-url')) {
+  button.hidden = false;
+  button.onclick = async () => {
+    const field = button.previousElementSibling;
     field.select();
     let copied = false;
     try {
@@ -23,7 +23,9 @@ if ($('copy')) {
     } catch {
       copied = document.execCommand('copy');
     }
-    $('copy').querySelector('span').textContent = copied ? '已复制' : '请手动复制';
+    const label = button.querySelector('span');
+    label.textContent = copied ? '已复制' : '请手动复制';
+    setTimeout(() => { label.textContent = button.id === 'copy' ? '复制接口' : '复制'; }, 1800);
   };
 }
 

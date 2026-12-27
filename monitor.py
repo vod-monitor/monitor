@@ -10,9 +10,9 @@ from datetime import datetime, timedelta
 from http.client import HTTPException
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import parse_qsl, urljoin, urlsplit
 
-from directory import API, CACHE, public_connection, read_sources, validate
+from directory import API, CACHE, HOST, public_connection, read_sources, validate
 
 from render import CST, render_site
 
@@ -41,8 +41,8 @@ def parse_list(data, today):
     return result
 
 
-def fetch(api, page=1, hours=None):
-    query = f"?ac=list&pg={page}"
+def fetch(api, page=1, hours=None, *, category=None):
+    query = f"?ac=detail&pg=1&t={category}" if category else f"?ac=list&pg={page}"
     if hours:
         query += f"&h={hours}"
     for _ in range(4):
@@ -126,6 +126,8 @@ def collect_updates(api, data, result, state, now):
     progress = state.setdefault("progress", {})
     visited = set()
     observed = 0
+    changed = set()
+    complete = False
     infer_categories = not state.get("categories") or state.get("partial")
     for page in range(1, 6):
         if page > 1:
@@ -141,6 +143,8 @@ def collect_updates(api, data, result, state, now):
             if key in visited:
                 continue
             visited.add(key)
+            if str(row.get("vod_time", "")) >= since:
+                changed.add(str(row.get("type_id")))
             if infer_categories:
                 name = row.get("type_name")
                 name = name.strip() if isinstance(name, str) else ""
@@ -164,7 +168,13 @@ def collect_updates(api, data, result, state, now):
             progress[key] = [max(previous[0], current) if previous else current, today]
         if (str(data.get("pagecount", page)) == str(page)
                 or str(items[-1].get("vod_time", "")) < since):
+            complete = True
             break
+
+    # A gap in the update window means any category could have changed.
+    for key, video in state.get("videos", {}).items():
+        if not complete or key in changed:
+            video["pending"] = True
 
     if infer_categories and categories:
         state.update(categories=list(categories.values()), categoryTime=stamp, partial=True)
@@ -177,6 +187,64 @@ def collect_updates(api, data, result, state, now):
             sample.update(items=result["today"], more=result["more"], time=stamp)
         else:
             result.update(today=sample["items"], more=sample["more"])
+
+
+def latest_video(data, category):
+    if not isinstance(data, dict) or str(data.get("code", 1)) != "1" or not isinstance(data.get("list"), list):
+        raise ValueError("invalid detail response")
+    if not data["list"]:
+        return {}
+    rows = [r for r in data["list"] if isinstance(r, dict) and str(r.get("type_id")) == category
+            and isinstance(r.get("vod_name"), str) and r["vod_name"].strip()]
+    if not rows:
+        raise ValueError("category filter ignored")
+    rows.sort(key=lambda r: str(r.get("vod_time", "")), reverse=True)
+    for row in rows:
+        streams = row.get("vod_play_url")
+        if not isinstance(streams, str):
+            continue
+        for line in streams.split("$$$"):
+            # Prefer the latest episode on the first HLS line over web player links.
+            for entry in reversed(line.split("#")):
+                episode, _, url = entry.rpartition("$")
+                url = url.strip()
+                if not re.fullmatch(r"https?://" + HOST + r"/[^\s\\?#]*\.m3u8(?:\?[^\s\\#]*)?", url, re.I):
+                    continue
+                if any(re.search(r"token|secret|passw|auth|sign|^sig$|^key$", key, re.I)
+                       for key, _ in parse_qsl(urlsplit(url).query)):
+                    continue
+                return dict(title=row["vod_name"].strip(), episode=episode.strip(), url=url)
+    return {"title": rows[0]["vod_name"].strip()}
+
+
+def collect_videos(site, state, deadline):
+    # Refresh changed categories hourly and recheck quiet categories once a day.
+    parents = {c["parent"] for c in site["categories"]}
+    keys = [c["id"] for c in site["categories"]
+            if c["id"] not in parents and re.fullmatch(r"[1-9][0-9]{0,11}", c["id"])]
+    previous = state.get("videos", {})
+    videos = {key: previous[key] for key in keys if key in previous}
+    site["videos"] = state["videos"] = videos
+    if site["status"] != "ok":
+        return
+    now = int(time.time())
+    for key in sorted(keys, key=lambda k: videos.get(k, {}).get("checked", 0)):
+        if time.monotonic() >= deadline:
+            break
+        cached = videos.get(key)
+        if cached and not cached.get("pending") and now - cached["checked"] < 86400:
+            continue
+        try:
+            video = latest_video(fetch(site["api"], category=key), key)
+        except HTTPError as exc:
+            if exc.code in (401, 403, 429):
+                break
+            continue
+        except (OSError, HTTPException):
+            break
+        except (ValueError, RecursionError):
+            continue
+        videos[key] = dict(video, checked=now)
 
 
 def probe(source, state=None):
@@ -240,9 +308,12 @@ if __name__ == "__main__":
     old = json.loads(UPDATES.read_text()) if UPDATES.exists() else {}
     sources = validate(json.loads(CACHE.read_text())) if CACHE.exists() else read_sources()
     updates = {s["api"]: old.get(s["api"], {}) for s in sources}
+    deadline = time.monotonic() + 360
     with ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(probe, sources, updates.values()))
-    now = int(time.time())
+        now = int(time.time())
+        # Optional detail lookups must not delay the initial health checks.
+        list(pool.map(collect_videos, results, updates.values(), [deadline] * len(results)))
     print(dict(Counter(site["status"] for site in results)))
     history = update_history(previous, results, now)
     build(results, history, now)

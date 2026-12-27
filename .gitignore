@@ -5,3 +5,4 @@ history.json
 updates.json
 .venv/
 directory.json
+node_modules/

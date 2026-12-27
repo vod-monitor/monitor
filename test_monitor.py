@@ -144,3 +144,71 @@ class DailyUpdatesTest(unittest.TestCase):
             monitor.collect_updates(API, pages[0], monitor.parse_list(pages[0], day),
                                     self.state, datetime(2026, 1, 1, 14, tzinfo=monitor.CST))
         self.assertEqual(self.state["daily"][day]["episodes"], 3)
+
+
+class CategoryVideoTest(unittest.TestCase):
+    def setUp(self):
+        self.site = dict(SOURCE, status="ok", ms=20, partial=False, daily={}, categoryTime=100,
+                         categories=[dict(id="1", name="剧集", parent="0"),
+                                     dict(id="5", name="欧美剧", parent="1"),
+                                     dict(id="6", name="纪录片", parent="0")])
+        self.row = dict(entry("2026-01-02"), type_id=5, vod_play_url="https://cdn.example.org/a.m3u8")
+
+    def test_latest_matching_video_and_hls_episode(self):
+        url = "https://cdn.example.org/2.M3U8?v=1&lang=zh"
+        data = {"list": [dict(self.row, type_id=6, vod_time="2026-01-04"),
+                         self.row, dict(self.row, vod_time="2026-01-03", vod_name="新剧",
+                                        vod_play_url="正片$https://example.org/watch$$$第1集$https://cdn.example.org/1.m3u8#第2集$" + url)]}
+        self.assertEqual(monitor.latest_video(data, "5"), dict(title="新剧", url=url, episode="第2集"))
+        self.assertEqual(monitor.latest_video({"list": [self.row]}, "5")["url"], self.row["vod_play_url"])
+
+    def test_invalid_streams_and_unrelated_categories(self):
+        for value in (None, "javascript:bad.m3u8", "http://127.0.0.1/a.m3u8",
+                      "https://example.org/a.m3u8?token=placeholder", "https://example.org/page"):
+            data = {"list": [dict(self.row, vod_play_url=value)]}
+            self.assertEqual(monitor.latest_video(data, "5"), {"title": "example"})
+        with self.assertRaises(ValueError):
+            monitor.latest_video({"list": [self.row]}, "6")
+
+    def test_refresh_only_leaf_categories_and_keep_cache_on_failure(self):
+        state = {}
+        with patch("monitor.fetch", side_effect=[{"list": [self.row]}, {"list": []}]) as fetch:
+            monitor.collect_videos(self.site, state, float("inf"))
+            self.assertEqual([call.kwargs["category"] for call in fetch.call_args_list], ["5", "6"])
+            monitor.collect_videos(self.site, state, float("inf"))
+            self.assertEqual(fetch.call_count, 2)
+        now = datetime.fromisoformat("2026-01-02T12:00:00+08:00")
+        state["categories"] = self.site["categories"]
+        monitor.collect_updates(API, {"list": [self.row]}, {}, state, now)
+        with patch("monitor.fetch", side_effect=TimeoutError()) as fetch:
+            monitor.collect_videos(self.site, state, float("inf"))
+            fetch.assert_called_once_with(API, category="5")
+        self.assertEqual(self.site["videos"]["5"]["title"], "example")
+        self.assertEqual(self.site["status"], "ok")
+        with patch("monitor.fetch", return_value={"list": [dict(self.row, vod_name="已更新")]}) as fetch:
+            monitor.collect_videos(self.site, state, 0)
+            fetch.assert_not_called()
+            monitor.collect_videos(self.site, state, float("inf"))
+            fetch.assert_called_once_with(API, category="5")
+        self.assertEqual(self.site["videos"]["5"]["title"], "已更新")
+
+    def test_category_error_isolated_but_rate_limit_stops_requests(self):
+        for code, count in [(404, 2), (429, 1)]:
+            with patch("monitor.fetch", side_effect=HTTPError(API, code, "error", {}, None)) as fetch:
+                monitor.collect_videos(self.site, {}, float("inf"))
+                self.assertEqual(fetch.call_count, count)
+
+    def test_static_video_only_on_detail_page(self):
+        self.site["videos"] = {"5": dict(title="<b>标题</b>", episode="第2集",
+                                         url="https://example.org/2.m3u8?v=2&lang=zh"), "6": {"checked": 100}}
+        with tempfile.TemporaryDirectory() as tmp, patch("monitor.OUTPUT", Path(tmp)):
+            monitor.build([self.site], monitor.update_history({}, [self.site], 100), 100)
+            html = Path(tmp, "source/sample/index.html").read_text()
+            self.assertIn("&lt;b&gt;标题&lt;/b&gt;", html)
+            self.assertIn("第2集", html)
+            self.assertIn("2.m3u8?v=2&amp;lang=zh", html)
+            self.assertIn("暂无视频", html)
+            self.assertEqual(html.count('class="play"'), 1)
+            self.assertTrue(Path(tmp, "hls.min.mjs").is_file())
+            for name in ["index.html", "latest.json"]:
+                self.assertNotIn("2.m3u8", Path(tmp, name).read_text())

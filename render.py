@@ -103,9 +103,9 @@ def detail_data(site, samples, now):
     other = []
     for c in categories:
         if c["parent"] in groups:
-            groups[c["parent"]][1].append(c["name"])
+            groups[c["parent"]][1].append(c)
         elif c["id"] not in groups:
-            other.append(c["name"])
+            other.append(c)
     sections = list(groups.values())
     if other:
         sections.append(("其他分类" if groups else "", other))
@@ -136,12 +136,19 @@ def render_site(output, results, history, now):
     env.globals.update(base=BASE, now=now, status=STATUS, categories=CATEGORIES, rankings=RANKINGS,
                        icons={p.stem: p.read_text() for p in (web/"icons").glob("*.svg")})
     output.mkdir(exist_ok=True)
-    for asset in ("style.css", "app.js", "share.png", "favicon.ico", "favicon.svg", "apple-touch-icon.png"):
+    for asset in ("style.css", "app.js", "player.js", "share.png", "favicon.ico", "favicon.svg", "apple-touch-icon.png"):
         shutil.copy(web / asset, output / asset)
+    hls = Path("node_modules/hls.js")
+    shutil.copy(hls / "dist/hls.min.mjs", output / "hls.min.mjs")
+    shutil.copy(hls / "LICENSE", output / "LICENSE.hls.txt")
     shutil.copy(web / "icons/LICENSE", output / "LICENSE.icons.txt")
     shutil.copy("LICENSE.sources", output / "LICENSE.sources.txt")
     uptime = {s["slug"]: round(s["rates"][2]["rate"] * 100, 2) for s in sites}
-    snapshot = {"time": now, "sites": [dict(s, uptime30=uptime[s["slug"]]) for s in results]}
+    snapshot = {"time": now, "sites": []}
+    for source in results:
+        summary = dict(source, uptime30=uptime[source["slug"]])
+        summary.pop("videos", None)
+        snapshot["sites"].append(summary)
     (output / "latest.json").write_text(json.dumps(snapshot, ensure_ascii=False))
     sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
 

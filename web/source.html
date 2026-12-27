@@ -50,12 +50,48 @@
 <section id="categories" class="panel">
   <h2>{{ '已发现分类' if s.partial else '全部分类' }}{% if s.categories %} · {{ s.categories|length }} <small>采集于 {{ s.categoryTime|stamp }}</small>{% endif %}</h2>
   {% if s.partial %}<p class="hint">接口未返回完整目录，仅列出近期条目中发现的分类，缺少名称时显示编号。</p>{% endif %}
+  {% set videos = s.videos|default({}) %}
   {% for parent, children in sections %}
-  <div class="category-row">
-    {% if parent %}<strong>{{ parent }}</strong>{% endif %}
-    <div class="tags">{% for name in children %}<span>{{ name }}</span>{% endfor %}</div>
-  </div>
+  <section class="video-group">
+    <div class="video-row video-heading">
+      <h3>{{ parent or '分类' }}</h3><span>最新视频</span><span>M3U8 地址</span>
+    </div>
+    {% for category in children %}
+    {% set video = videos.get(category.id, {}) %}
+    <div class="video-row">
+      <strong>{{ category.name }}</strong>
+      <div class="video-title">{{ video.get('title', '暂无视频' if video else '暂未采集') }}{% if video.get('episode') %} <span>{{ video.episode }}</span>{% endif %}</div>
+      {% if video.get('url') %}
+      <div class="stream">
+        <input readonly aria-label="{{ category.name }} M3U8 地址" title="{{ video.url }}" value="{{ video.url }}">
+        <button class="copy-url" hidden>{{ icons['copy']|safe }}<span>复制</span></button>
+      </div>
+      <button class="play" aria-label="播放{{ category.name }} · {{ video.title }}" hidden>播放</button>
+      {% elif video.get('title') %}<span class="no-stream">暂无 M3U8 地址</span>{% endif %}
+    </div>
+    {% endfor %}
+  </section>
   {% else %}<p class="hint">暂无分类数据，等待接口返回目录。</p>{% endfor %}
+  {% if sections %}
+  <dialog id="player" aria-labelledby="player-title">
+    <div class="player-bar">
+      <h3 id="player-title"></h3>
+      <button id="close-player" aria-label="关闭播放器">{{ icons.x|safe }}</button>
+    </div>
+    <div class="stream">
+      <input id="player-url" readonly aria-label="当前 M3U8 地址">
+      <button class="copy-url">{{ icons['copy']|safe }}<span>复制</span></button>
+    </div>
+    <video controls playsinline autoplay></video>
+    <div class="player-bar">
+      <label>倍速 <select id="speed">{% for rate in [0.5, 0.75, 1, 1.25, 1.5, 2, 3] %}<option value="{{ rate }}" {% if rate == 1 %}selected{% endif %}>{{ rate }}×</option>{% endfor %}</select></label>
+      <label>清晰度 <select id="quality" disabled></select></label>
+      <span id="play-status" role="status"></span>
+      <button id="retry" hidden>重新加载</button>
+    </div>
+  </dialog>
+  <script defer src="{{ root }}player.js"></script>
+  {% endif %}
   {% if s.groups %}<nav class="jump" aria-label="浏览同类站点">{% for key in s.groups %}<a href="{{ root }}category/{{ key }}/">{{ categories[key][0] }}资源站</a>{% endfor %}</nav>{% endif %}
 </section>
 <section id="incidents" class="panel">

@@ -29,6 +29,9 @@ nav { gap:9px }
 .heading { margin:4px 0 20px; gap:18px; flex-wrap:wrap }
 h1 { font-size:22px; gap:8px; line-height:1.15; border-left:4px solid var(--accent); padding-left:10px }
 h1 svg { color:var(--sub); width:22px }
+.directory-title { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px }
+.disclaimer { color:#c62828 }
+.dark .disclaimer { color:#ff8585 }
 #summary { margin:8px 0 0 24px; color:var(--sub) }
 .filters { gap:10px; font-size:13px; color:var(--sub) }
 label { position:relative }

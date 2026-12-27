@@ -3,7 +3,10 @@
 {% block content %}
 <section class="heading">
   <div>
-    <h1>{{ icons['clipboard-list']|safe }}资源站大全</h1>
+    <div class="directory-title">
+      <h1>{{ icons['clipboard-list']|safe }}资源站大全</h1>
+      <p class="disclaimer">整理自搜索引擎，没有利益关联，请自行判断。</p>
+    </div>
     <p id="summary">共收录 {{ sites|length }} 个影视资源站 · 当前正常 {{ count }} 个</p>
   </div>
   <div class="filters" hidden>

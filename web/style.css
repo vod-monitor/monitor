@@ -74,10 +74,9 @@ a { text-decoration:none }
 :target { scroll-margin-top:16px }
 body { font-variant-numeric:tabular-nums }
 .mast { background:var(--surface); border-bottom:1px solid var(--line); margin-bottom:24px }
-.mast .wrap, .brand, .brand span, .identity, .category-row, .panel h2, .axis { display:flex; align-items:center }
+.mast .wrap, .brand, .identity, .category-row, .panel h2, .axis { display:flex; align-items:center }
 .mast .wrap { gap:40px; min-height:64px }
 .brand { gap:10px; color:var(--ink); font-size:18px; font-weight:650; white-space:nowrap }
-.brand span { background:var(--accent); color:white; border-radius:9px; width:32px; height:32px; justify-content:center }
 .mast nav { gap:26px; font-size:14px; font-weight:500 }
 .mast nav a { padding:21px 0 19px; border-bottom:2px solid transparent }
 .mast nav :is([aria-current],.active) { color:var(--accent); border-bottom-color:currentColor }
@@ -153,7 +152,7 @@ tbody tr:hover { background:var(--wash) }
   .mast nav a { padding:14px 0 10px }
   .mast { margin-bottom:16px }
   .brand { font-size:15px; gap:6px }
-  .brand span { width:27px; height:27px; border-radius:7px }
+  .brand img { width:27px; height:27px }
   .meta { gap:4px; font-size:11px }
   .stats { grid-template-columns:repeat(6,1fr); gap:14px 0; padding:14px 0 }
   .stats div { grid-column:span 2; font-size:12px }

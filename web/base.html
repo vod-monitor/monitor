@@ -37,7 +37,7 @@
 <body>
 <header class="mast">
   <div class="wrap">
-    <a class="brand" href="{{ root }}"><span>{{ icons.activity|safe }}</span>VOD 资源监控</a>
+    <a class="brand" href="{{ root }}"><img src="{{ root }}favicon.svg" width="32" height="32" alt="">VOD 资源监控</a>
     <nav aria-label="主导航">
       <a href="{{ root }}" {% if not path %}aria-current="page"{% endif %}>资源站大全</a>
       <a href="{{ root }}ranking/uptime/" {% if path.startswith('ranking/') %}class="active"{% endif %}>排行榜</a>

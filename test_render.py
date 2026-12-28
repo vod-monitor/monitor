@@ -68,6 +68,8 @@ class StaticPagesTest(unittest.TestCase):
                                     for p in output.rglob("index.html")})
             for url in urls:
                 html = (output/url.removeprefix(BASE)/"index.html").read_text()
+                self.assertEqual(html.count("https://www.googletagmanager.com/gtm.js?id=GTM-KBQ2F7HJ"), 1)
+                self.assertEqual(html.count("gtag('js', new Date());"), 1)
                 self.assertIn(f'rel="canonical" href="{url}"', html)
                 self.assertIn(f'property="og:url" content="{url}"', html)
                 links = re.findall(r'rel="(?:apple-touch-)?icon" href="([^"]+)"', html)

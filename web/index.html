@@ -1,5 +1,15 @@
 {% extends "base.html" %}
 {% from "components.html" import cards %}
+{% macro switch(name, title, options) %}
+<div id="{{ name }}" class="switch" role="radiogroup" aria-label="{{ title }}">
+  {% for value, label in options %}
+  <label>
+    <input type="radio" name="{{ name }}" value="{{ value }}"{% if loop.first %} checked{% endif %}>
+    {{ label }}{% if name == 'filter' and value %}<span>{{ sites|selectattr('status','eq',value)|list|length }}</span>{% endif %}
+  </label>
+  {% endfor %}
+</div>
+{% endmacro %}
 {% block content %}
 <section class="heading">
   <div>
@@ -9,23 +19,12 @@
     </div>
     <p id="summary">共收录 {{ sites|length }} 个影视资源站 · 当前正常 {{ count }} 个</p>
   </div>
-  <div class="filters" hidden>
-    <select id="category" aria-label="视频分类">
-      <option value="">全部</option>
-      <option value="normal">普通</option>
-      <option value="dark">暗黑</option>
-    </select>
-    <label>{{ icons.search|safe }}<input type="search" id="search" aria-label="搜索站名、域名或标签" placeholder="搜索站名、域名或标签"></label>
-    <select id="filter" aria-label="接口状态">
-      <option value="">全部状态</option>
-      {% for key, name in status.items() %}
-      <option value="{{ key }}">{{ name }} ({{ sites|selectattr('status','eq',key)|list|length }})</option>
-      {% endfor %}
-    </select>
-    <label>{{ icons['arrows-sort']|safe }}<select id="sort" aria-label="排序方式">
-      <option value="rate">可用率优先</option><option value="order">目录顺序</option><option value="ms">响应最快</option><option value="total">资源最多</option>
-    </select></label>
-  </div>
+  <form class="filters" hidden>
+    {{ switch('category', '视频分类', [('', '全部'), ('normal', '普通'), ('dark', '暗黑')]) }}
+    <label>{{ icons.search|safe }}<input type="search" id="search" name="search" aria-label="搜索站名、域名或标签" placeholder="搜索站名、域名或标签"></label>
+    {{ switch('filter', '接口状态', [('', '全部状态')] + status.items()|list) }}
+    {{ switch('sort', '排序方式', [('rate', '可用率优先'), ('order', '目录顺序'), ('ms', '响应最快'), ('total', '资源最多')]) }}
+  </form>
 </section>
 <section id="grid" class="grid" aria-label="资源站">{{ cards(sites, root) }}</section>
 <p id="empty" hidden>未找到匹配的资源站。<button id="reset">清除筛选</button></p>

@@ -50,8 +50,14 @@ class StaticPagesTest(unittest.TestCase):
             render_site(output, [normal, down], samples, now)
             home = (output/"index.html").read_text()
             self.assertLess(home.index('id="category"'), home.index('id="search"'))
-            for value, label in (("normal", "普通"), ("dark", "暗黑")):
-                self.assertIn(f'<option value="{value}">{label}</option>', home)
+            for name, values in (("category", ["", "normal", "dark"]),
+                                 ("filter", ["", "ok", "limited", "error", "offline"]),
+                                 ("sort", ["rate", "order", "ms", "total"])):
+                options = re.findall(rf'<input type="radio" name="{name}" value="([^"]*)"( checked)?>', home)
+                self.assertEqual(options, [(value, "" if i else " checked") for i, value in enumerate(values)])
+            self.assertIn("正常<span>1</span>", home)
+            self.assertIn("离线<span>1</span>", home)
+            for value in ("normal", "dark"):
                 self.assertEqual(home.count(f'data-category="{value}"'), 1)
             icons = {"favicon.ico", "favicon.svg", "apple-touch-icon.png"}
             for icon in icons:

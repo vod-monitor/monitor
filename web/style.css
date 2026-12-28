@@ -17,7 +17,7 @@ button:hover, a:hover { color:var(--accent) }
 svg { width:1.15em; height:1.15em; flex:none; vertical-align:middle }
 p,h1,h2,h3 { margin:0 }
 a { color:var(--sub) }
-nav, .heading, .filters, h1, .top, .badge, .tags, .metrics { display:flex; align-items:center }
+nav, .heading, h1, .top, .badge, .tags, .metrics { display:flex; align-items:center }
 .heading, .top { justify-content:space-between }
 header, footer { color:var(--sub); font-size:13px }
 nav { gap:9px }
@@ -33,12 +33,32 @@ h1 svg { color:var(--sub); width:22px }
 .disclaimer { color:#c62828 }
 .dark .disclaimer { color:#ff8585 }
 #summary { margin:8px 0 0 24px; color:var(--sub) }
-.filters { gap:10px; font-size:13px; color:var(--sub) }
-#category { min-width:96px }
+.filters { display:grid; grid-template-columns:3fr 5fr 7fr 6fr; width:100%; gap:12px; font-size:13px; color:var(--sub) }
+.filters>label { min-width:0 }
+#search { width:100%; min-width:0; padding-left:34px }
+.switch {
+  position:relative; display:grid; grid-auto-flow:column; grid-auto-columns:1fr; padding:3px;
+  height:38px; border:1px solid var(--line); border-radius:10px; background:var(--wash);
+  touch-action:pan-y pinch-zoom; user-select:none;
+}
+.switch::before {
+  content:""; grid-area:1/1; border-radius:7px;
+  background:var(--surface); box-shadow:0 1px 3px #14244426, 0 0 0 1px var(--line);
+  transform:translateX(calc(var(--index) * 100%));
+}
+@media (prefers-reduced-motion:no-preference) {
+  .switch::before { transition:transform .18s ease-out }
+}
+.switch label:first-child { grid-area:1/1 }
+.switch label { cursor:pointer; justify-content:center; gap:4px; white-space:nowrap }
+.switch input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer }
+.switch label:has(:focus-visible) { outline:2px solid var(--accent); border-radius:7px }
+.switch label:not(.active):hover { color:var(--ink) }
+.switch .active { color:var(--accent); font-weight:600 }
+.switch span { font-size:12px }
 label { position:relative }
 label svg { position:absolute; left:12px; pointer-events:none; width:16px; height:16px }
 input, select, #pages button, .address button { border:1px solid var(--line); border-radius:9px; background:var(--surface); height:38px; padding:0 10px }
-label>*:last-child { padding-left:34px }
 input { width:225px }
 input::placeholder { color:var(--muted) }
 select { color:var(--ink) }
@@ -161,12 +181,19 @@ tbody tr:hover { background:var(--wash) }
 .ranking .badge { display:inline-flex }
 .estimates a { display:inline-block; margin:2px 18px 6px 0 }
 .section-title { margin:24px 0 12px }
-@media(max-width:1130px) { .grid { grid-template-columns:repeat(3,minmax(0,1fr)) } }
+@media(max-width:1130px) {
+  .grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .filters { grid-template-columns:1fr 1fr }
+}
 @media(max-width:900px) {
   .grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .split { grid-template-columns:1fr; gap:0 }
   .mast .wrap, .mast nav { gap:16px }
   .ranking :is(th,td) { padding:10px }
+}
+@media(max-width:800px) {
+  .filters { grid-template-columns:2fr 3fr; gap:8px }
+  #filter, #sort { grid-column:1/-1 }
 }
 @media(max-width:740px) {
   .video-row { grid-template-columns:minmax(0,1fr) 68px; gap:5px 10px; padding:12px 8px }
@@ -197,9 +224,8 @@ tbody tr:hover { background:var(--wash) }
   .meta { flex:1; justify-content:flex-end; text-align:right }
   .heading { margin:6px 0 15px }
   #summary { font-size:13px; margin-left:0 }
-  .filters { display:grid; grid-template-columns:1fr 1fr; width:100%; gap:8px }
-  .filters label { min-width:0 }
-  #category { min-width:0 }
+  .switch, #search { height:42px }
+  .switch label { gap:2px }
   input,select { width:100%; min-width:0 }
   .grid { grid-template-columns:1fr; gap:12px }
   #pages { gap:5px; flex-wrap:wrap }

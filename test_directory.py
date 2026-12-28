@@ -36,7 +36,7 @@ class DirectoryTest(unittest.TestCase):
 
     def test_preview_is_exact(self):
         original = directory.read_sources()
-        self.assertEqual(len(original), 74)
+        self.assertEqual(len(original), 89)
         approved = [dict(s, intro="", sort_order=i*10) for i, s in enumerate(original, 1)]
         with patch("directory.fetch_directory", return_value=approved):
             self.assertEqual(directory.select_sources(None, "test"), approved)
@@ -58,6 +58,15 @@ class DirectoryTest(unittest.TestCase):
                      [dict(SITE, api=SITE["api"] + "?secret")], [dict(SITE, api="https://a@host.net/api.php")]]:
             with self.assertRaises(ValueError):
                 directory.validate(rows)
+
+    def test_alternate_endpoints_are_exact(self):
+        for api in ("https://api.xinlangapi.com/xinlangapi.php/provide/vod",
+                    "https://api.juliang.live/api/provide/vod/",
+                    "https://api.1080zyku.com/inc/api_mac10.php"):
+            self.assertTrue(directory.API.fullmatch(api))
+            self.assertFalse(directory.API.fullmatch(api + "?x=1"))
+            self.assertFalse(directory.API.fullmatch(api.replace("https:", "http:")))
+            self.assertFalse(directory.API.fullmatch(api.replace("api.", "other.", 1)))
 
     def test_no_private_dns_or_redirects(self):
         with patch("socket.getaddrinfo", return_value=[(0, 0, 0, "", ("127.0.0.1", 80))]), \

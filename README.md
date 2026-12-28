@@ -38,7 +38,7 @@ python3 monitor.py
 python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
 
-公开目录由后台管理。监控任务通过 GitHub Actions OIDC 获取短期身份，只读访问固定 HTTPS 接口，不需要管理员账号或长期访问令牌。仓库 Actions secret `MONITOR_SOURCES_URL` 指向正式目录。过渡期间可仅配置 `MONITOR_PREVIEW_URL`，此时只接受与 [原始 74 站](sources.json) 逐项一致的结果，任何测试改动均不会发布。正式目录优先。
+公开目录由后台管理。监控任务通过 GitHub Actions OIDC 获取短期身份，只读访问固定 HTTPS 接口，不需要管理员账号或长期访问令牌。仓库 Actions secret `MONITOR_SOURCES_URL` 指向正式目录。过渡期间可仅配置 `MONITOR_PREVIEW_URL`，此时只接受与 [仓库已审核的公开目录](sources.json) 逐项一致的结果，任何测试改动均不会发布。正式目录优先。
 
 只有允许监控且同意公开的站点才会进入目录。请勿填写凭据或私有地址。首页可按全部、普通、暗黑筛选，并与搜索和状态筛选组合使用。公开信息包含 slug、名称、视频分类（video_category 为 normal 或 dark）、标准 MacCMS API、标签、介绍与目录顺序。目录接口异常、空列表或格式错误时复用历史制品内的 directory.json，正式模式缺少缓存时保留上次 Pages 发布。首次过渡允许用仓库原始目录启动。页面、数据和历史制品对外公开。
 
@@ -48,4 +48,4 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 ## 来源
 
-初始目录整理自 [mylazily/ziyuanzhan](https://github.com/mylazily/ziyuanzhan/blob/fb39f8243229654b3d78f9c18ffaa2859b36f30b/docs/data/sources.json)，保留 [MIT 许可](LICENSE.sources)。状态和延迟由本项目独立测量。界面采用 [Tabler Icons 3.62.0](https://github.com/tabler/tabler-icons) 的部分图标，见 [MIT 许可](web/icons/LICENSE)。本项目独立维护，与上述项目及被监测站点无隶属关系。
+初始目录整理自 [mylazily/ziyuanzhan](https://github.com/mylazily/ziyuanzhan/blob/fb39f8243229654b3d78f9c18ffaa2859b36f30b/docs/data/sources.json)，保留 [MIT 许可](LICENSE.sources)。本次补充的接口来自 [NodeSeek](https://www.nodeseek.com/post-1143485-1)、[网管老李](https://071058.com/index.php/archives/619/)、[MacCMS 资源站一览](https://mac-cms.com/cms/cms-share) 和 [GitHub Gist](https://gist.github.com/zimplexing/e3e18b50869160b4c201c7c301c1dfaf)，仅收录通过列表检测的公开接口。状态和延迟由本项目独立测量。界面采用 [Tabler Icons 3.62.0](https://github.com/tabler/tabler-icons) 的部分图标，见 [MIT 许可](web/icons/LICENSE)。本项目独立维护，与上述项目及被监测站点无隶属关系。

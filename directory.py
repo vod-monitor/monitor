@@ -12,7 +12,12 @@ from urllib.parse import urlencode, urlsplit
 CACHE = Path("directory.json")
 AUDIENCE = "urn:vod-monitor:monitor:sources:read"
 HOST = r"(?:[a-zA-Z0-9][a-zA-Z0-9-]{0,62}\.)+[a-zA-Z]{2,63}"
-API = re.compile(r"https?://" + HOST + r"/(?:api\.php/provide/vod/?|provide/vod/?|api/json\.php|inc/api\.php|api\.php)")
+API = re.compile(
+    r"https?://" + HOST + r"/(?:api\.php/provide/vod/?|provide/vod/?|api/json\.php|inc/api\.php|api\.php)"
+    r"|https://api\.xinlangapi\.com/xinlangapi\.php/provide/vod"
+    r"|https://api\.juliang\.live/api/provide/vod/"
+    r"|https://api\.1080zyku\.com/inc/api_mac10\.php"
+)
 
 
 # Older API responses and cached directories predate the editable category.

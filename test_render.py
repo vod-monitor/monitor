@@ -60,8 +60,8 @@ class StaticPagesTest(unittest.TestCase):
             for value in ("normal", "dark"):
                 self.assertEqual(home.count(f'data-category="{value}"'), 1)
             icons = {"favicon.ico", "favicon.svg", "apple-touch-icon.png"}
-            for icon in icons:
-                self.assertEqual((output/icon).read_bytes(), (Path("web")/icon).read_bytes())
+            for asset in icons | {"googlec89f5ce283d7e6b2.html"}:
+                self.assertEqual((output/asset).read_bytes(), (Path("web")/asset).read_bytes())
             urls = {e.text for e in ET.parse(output/"sitemap.xml").findall(".//{*}loc")}
             self.assertEqual(len(urls), 3+len(RANKINGS)+len(CATEGORIES))
             self.assertEqual(urls, {urljoin(BASE, str(p.parent.relative_to(output)) + "/")

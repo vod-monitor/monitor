@@ -136,7 +136,8 @@ def render_site(output, results, history, now):
     env.globals.update(base=BASE, now=now, status=STATUS, categories=CATEGORIES, rankings=RANKINGS,
                        icons={p.stem: p.read_text() for p in (web/"icons").glob("*.svg")})
     output.mkdir(exist_ok=True)
-    for asset in ("style.css", "app.js", "player.js", "share.png", "favicon.ico", "favicon.svg", "apple-touch-icon.png"):
+    for asset in ("style.css", "app.js", "player.js", "share.png", "favicon.ico", "favicon.svg",
+                  "apple-touch-icon.png", "googlec89f5ce283d7e6b2.html"):
         shutil.copy(web / asset, output / asset)
     hls = Path("node_modules/hls.js")
     shutil.copy(hls / "dist/hls.min.mjs", output / "hls.min.mjs")

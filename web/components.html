@@ -4,7 +4,7 @@
 
 {% macro cards(sites, root) %}
 {% for s in sites %}
-<article class="card {{ s.status }}" data-order="{{ s.sort_order|default(0) }}" data-ms="{{ s.ms }}" data-total="{{ s.total if s.total != none else -1 }}" data-status="{{ s.status }}">
+<article class="card {{ s.status }}" data-category="{{ s.video_category|default('normal') }}" data-order="{{ s.sort_order|default(0) }}" data-ms="{{ s.ms }}" data-total="{{ s.total if s.total != none else -1 }}" data-status="{{ s.status }}">
   <div class="top">
     <div><h2><a href="{{ root }}{{ s.path }}">{{ s.name }}</a></h2><small>{{ s.host }}</small></div>
     {{ badge(s) }}

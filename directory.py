@@ -15,14 +15,22 @@ HOST = r"(?:[a-zA-Z0-9][a-zA-Z0-9-]{0,62}\.)+[a-zA-Z]{2,63}"
 API = re.compile(r"https?://" + HOST + r"/(?:api\.php/provide/vod/?|provide/vod/?|api/json\.php|inc/api\.php|api\.php)")
 
 
+# Older API responses and cached directories predate the editable category.
+BOOTSTRAP_CATEGORIES = {
+    (s["slug"], s["api"]): s["video_category"]
+    for s in json.loads(Path(__file__).with_name("sources.json").read_text())
+}
+
+
 def validate(sources):
     if not isinstance(sources, list) or not 1 <= len(sources) <= 500:
         raise ValueError("invalid directory size")
     slugs, urls = set(), set()
     for item in sources:
-        if not isinstance(item, dict) or item.keys() - {"slug", "api", "name", "tags", "intro", "sort_order"}:
+        if not isinstance(item, dict) or item.keys() - {"slug", "api", "name", "tags", "intro", "sort_order", "video_category"}:
             raise ValueError("unexpected fields")
         slug, api, name, tags = (item[k] for k in ("slug", "api", "name", "tags"))
+        item.setdefault("video_category", BOOTSTRAP_CATEGORIES.get((slug, api), "normal"))
         order = item.get("sort_order", 0)
         if (len(slug) > 64 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug) or slug in slugs
                 or len(api) > 255 or not API.fullmatch(api) or api.lower() in urls
@@ -30,6 +38,7 @@ def validate(sources):
                 or not isinstance(tags, list) or len(tags) > 12
                 or any(not isinstance(t, str) or not t.strip() or len(t) > 24 for t in tags)
                 or not isinstance(item.get("intro", ""), str) or len(item.get("intro", "")) > 500
+                or item["video_category"] not in ("normal", "dark")
                 or type(order) is not int or not 0 <= order <= 999999):
             raise ValueError("invalid public source")
         slugs.add(slug)

@@ -40,7 +40,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 公开目录由后台管理。监控任务通过 GitHub Actions OIDC 获取短期身份，只读访问固定 HTTPS 接口，不需要管理员账号或长期访问令牌。仓库 Actions secret `MONITOR_SOURCES_URL` 指向正式目录。过渡期间可仅配置 `MONITOR_PREVIEW_URL`，此时只接受与 [原始 74 站](sources.json) 逐项一致的结果，任何测试改动均不会发布。正式目录优先。
 
-只有允许监控且同意公开的站点才会进入目录。请勿填写凭据或私有地址。公开信息包含 slug、名称、标准 MacCMS API、标签、介绍与目录顺序。目录接口异常、空列表或格式错误时复用历史制品内的 directory.json，正式模式缺少缓存时保留上次 Pages 发布。首次过渡允许用仓库原始目录启动。页面、数据和历史制品对外公开。
+只有允许监控且同意公开的站点才会进入目录。请勿填写凭据或私有地址。首页可按全部、普通、暗黑筛选，并与搜索和状态筛选组合使用。公开信息包含 slug、名称、视频分类（video_category 为 normal 或 dark）、标准 MacCMS API、标签、介绍与目录顺序。目录接口异常、空列表或格式错误时复用历史制品内的 directory.json，正式模式缺少缓存时保留上次 Pages 发布。首次过渡允许用仓库原始目录启动。页面、数据和历史制品对外公开。
 
 后台主动拉取 latest.json。每站的 uptime30 为最近 30 天成功率百分数，today 和 more 分别表示当日更新数与是否仅为下限。
 

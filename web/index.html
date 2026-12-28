@@ -10,6 +10,11 @@
     <p id="summary">共收录 {{ sites|length }} 个影视资源站 · 当前正常 {{ count }} 个</p>
   </div>
   <div class="filters" hidden>
+    <select id="category" aria-label="视频分类">
+      <option value="">全部</option>
+      <option value="normal">普通</option>
+      <option value="dark">暗黑</option>
+    </select>
     <label>{{ icons.search|safe }}<input type="search" id="search" aria-label="搜索站名、域名或标签" placeholder="搜索站名、域名或标签"></label>
     <select id="filter" aria-label="接口状态">
       <option value="">全部状态</option>

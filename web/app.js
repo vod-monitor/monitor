@@ -35,13 +35,15 @@ if ($('grid')) {
   const pageSize = 20;
   const current = new URLSearchParams(location.search);
   let page = Number(current.get('page')) || 1;
-  const fields = [$('search'), $('filter'), $('sort')];
+  const fields = [$('category'), $('search'), $('filter'), $('sort')];
   document.querySelector('.filters').hidden = false;
 
   function render() {
     const term = $('search').value.trim().toLowerCase().replace(/^#/, '');
+    const category = $('category').value;
     const status = $('filter').value;
-    const results = cards.filter(card => (!status || status === card.dataset.status) &&
+    const results = cards.filter(card => (!category || category === card.dataset.category) &&
+      (!status || status === card.dataset.status) &&
       (!term || card.querySelector('h2').textContent.toLowerCase().includes(term) ||
        card.querySelector('small').textContent.includes(term) ||
        card.querySelector('.tags').textContent.toLowerCase().includes(term)));
@@ -55,7 +57,7 @@ if ($('grid')) {
     }
     const pages = Math.ceil(results.length / pageSize);
     page = Math.max(1, Math.min(Math.floor(page), pages));
-    $('summary').textContent = term || status ? '共收录 ' + cards.length + ' 个影视资源站 · 筛选出 ' +
+    $('summary').textContent = term || status || category ? '共收录 ' + cards.length + ' 个影视资源站 · 筛选出 ' +
       results.length + ' 个' : defaultSummary;
     $('empty').hidden = results.length > 0;
     for (const card of cards) card.hidden = true;
@@ -88,7 +90,7 @@ if ($('grid')) {
     field.oninput = () => { page=1; render(); };
   }
   $('reset').onclick = () => {
-    $('search').value = $('filter').value = '';
+    $('category').value = $('search').value = $('filter').value = '';
     $('sort').value = 'rate';
     page = 1;
     render();

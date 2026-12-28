@@ -48,6 +48,11 @@ class StaticPagesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             render_site(output, [normal, down], samples, now)
+            home = (output/"index.html").read_text()
+            self.assertLess(home.index('id="category"'), home.index('id="search"'))
+            for value, label in (("normal", "普通"), ("dark", "暗黑")):
+                self.assertIn(f'<option value="{value}">{label}</option>', home)
+                self.assertEqual(home.count(f'data-category="{value}"'), 1)
             icons = {"favicon.ico", "favicon.svg", "apple-touch-icon.png"}
             for icon in icons:
                 self.assertEqual((output/icon).read_bytes(), (Path("web")/icon).read_bytes())

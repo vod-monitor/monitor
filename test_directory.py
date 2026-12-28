@@ -44,6 +44,14 @@ class DirectoryTest(unittest.TestCase):
                 patch("directory.CACHE", Path("absent.json")):
             self.assertEqual(directory.select_sources(None, "test"), original)
 
+    def test_legacy_directory_and_explicit_category(self):
+        legacy = dict(SITE)
+        legacy.pop("video_category")
+        self.assertEqual(directory.validate([legacy])[0]["video_category"], "dark")
+        self.assertEqual(directory.validate([dict(SITE, video_category="normal")])[0]["video_category"], "normal")
+        with self.assertRaises(ValueError):
+            directory.validate([dict(SITE, video_category="other")])
+
     def test_reject_entire_invalid_directory(self):
         for rows in [[], [SITE, SITE], [dict(SITE, slug="../path")], [dict(SITE, extra="x")],
                      [dict(SITE, tags="bad")], [dict(SITE, api="http://127.0.0.1/api.php")],
